@@ -6,6 +6,8 @@ The standard CMS page takes one file at a time. A bulk import needs a ZIP, an im
 This repo adds a tab where a marketer picks a workspace and a folder and drops files there. Each file becomes a CMS
 item in that folder, and a dropped folder keeps its subfolders.
 
+If you have only images, or cannot install anything in the org, the browser tool [Bulk Image Import](https://szymonlewandowski.pl/tools/mc-next-bulk-image-import) builds a ZIP for the CMS Import content feature. It uploads nothing by itself.
+
 ![CMS Upload tab in the Marketing app](docs/img/cms-upload-tab.png)
 
 ## What you get
@@ -26,7 +28,7 @@ item in that folder, and a dropped folder keeps its subfolders.
   - PNG, JPG, GIF and WebP become images. PDF, Office files, CSV, TXT, ZIP, MP4, WAV, M4A and MP3 become documents.
   - The MIME type comes from the extension, not from the browser.
   - An image must really be the format its name says. The CMS itself would store a JPEG renamed to `.png` as a PNG.
-  - SVG is refused: it can carry scripts onto public links, and email clients do not show it.
+  - SVG is refused, because it can carry scripts onto public links and email clients do not show it.
   - Empty files, system files (`.DS_Store`, `Thumbs.db`, Office lock files), other file types and files over 40 MB
     are skipped, with the reason shown.
 - **Upload.** Three files at a time. Each row shows Waiting, Uploading, Uploaded or Published, or the reason it
@@ -62,7 +64,7 @@ item in that folder, and a dropped folder keeps its subfolders.
 ## Install
 
 ```bash
-git clone <this repo>
+git clone https://github.com/szymonlewandowski/mcnext-cms-upload.git
 cd mcnext-cms-upload
 sf org login web -a my-org                      # add -r https://test.salesforce.com for a sandbox
 
@@ -129,13 +131,13 @@ https://<domain>.cdn.salesforce-experience.com/cms/delivery/media/<content key>?
 - **No HTML injection.** File names, folder names and server messages are shown as text only. The offline tests fail
   on `innerHTML`, `eval`, `document.write` and similar in any module.
 - **The page is not cached** (`cache="false"`).
-- **Permission set `CMS Upload`** opens the page and shows the tab. Nothing else.
+- **Permission set `CMS Upload`** opens the page and shows the tab, and grants nothing more.
 
 For admins:
 
 - **Turn on clickjack protection** for customer Visualforce pages with headers disabled (Setup, Session Settings), so
   another site cannot frame the page. The tab still works inside Lightning.
-- **API Enabled is the real privilege.** The permission set only opens the page, but the page needs API Enabled.
+- **API Enabled.** The permission set only opens the page, but the page needs the user permission API Enabled.
   That permission also lets the user reach the API with other tools for everything they can already see.
 - **Publishing reaches every channel of the workspace,** which can include public sites. PDFs, Office files and ZIPs
   get public links too.

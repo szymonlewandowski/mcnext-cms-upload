@@ -6,6 +6,8 @@ The standard CMS page takes one file at a time. A bulk import needs a ZIP, an im
 This repo adds a tab where a marketer picks a workspace and a folder and drops files there. Each file becomes a CMS
 item in that folder, and a dropped folder keeps its subfolders.
 
+If you have only images, or cannot install anything in the org, the browser tool [Bulk Image Import](https://szymonlewandowski.pl/tools/mc-next-bulk-image-import) builds a ZIP for the CMS Import content feature. It uploads nothing by itself.
+
 ![CMS Upload tab in the Marketing app](docs/img/cms-upload-tab.png)
 
 ## What you get

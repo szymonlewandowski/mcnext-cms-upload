@@ -1,0 +1,186 @@
+<apex:page showHeader="false" sidebar="false" standardStylesheets="false" applyHtmlTag="true" applyBodyTag="false"
+           docType="html-5.0" title="CMS Upload" cache="false">
+    <!--
+        CMS Upload: drop many files (or whole folders) into a chosen CMS workspace folder.
+        The page's JavaScript (static resource CmsUpload) calls the CMS REST API on this page's own origin with the
+        user's API session, so every action runs with the user's own CMS permissions. No Apex, no stored credential.
+        Layout and values follow the native CMS content page (SLDS 2) of a Winter '27 org.
+    -->
+    <apex:slds />
+    <link rel="stylesheet" href="{!URLFOR($Resource.CmsUpload, 'app.css')}" />
+    <body>
+        <div id="cms-upload" class="slds-scope"
+             data-session="{!HTMLENCODE($Api.Session_ID)}"
+             data-icons="{!URLFOR($Asset.SLDS, 'assets/icons/utility-sprite/svg/symbols.svg')}"
+             data-doctype="{!URLFOR($Asset.SLDS, 'assets/icons/doctype-sprite/svg/symbols.svg')}">
+
+            <header class="cu-header">
+                <div class="slds-media slds-media_center cu-header-main">
+                    <div class="slds-media__figure">
+                        <span class="slds-icon_container slds-icon-standard-file cu-header-icon">
+                            <svg class="slds-icon" aria-hidden="true">
+                                <use href="{!URLFOR($Asset.SLDS, 'assets/icons/standard-sprite/svg/symbols.svg#file')}"></use>
+                            </svg>
+                        </span>
+                    </div>
+                    <div class="slds-media__body">
+                        <h1 class="cu-title">CMS Upload</h1>
+                        <p class="cu-weak">Drop files or whole folders into a CMS folder. Folders keep their structure.</p>
+                    </div>
+                </div>
+                <div class="slds-form-element cu-space">
+                    <label class="slds-form-element__label" for="space">Workspace</label>
+                    <div class="slds-form-element__control">
+                        <div class="slds-select_container">
+                            <select id="space" class="slds-select" disabled="disabled"><option>Loading…</option></select>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <nav class="cu-toolbar cu-target" aria-label="Upload target">
+                <span class="cu-weak">Uploading to</span>
+                <ol id="target-path" class="slds-breadcrumb slds-list_horizontal slds-wrap"></ol>
+            </nav>
+
+            <div class="cu-layout">
+                <section class="cu-folders" aria-labelledby="folders-title">
+                    <div class="cu-section-head">
+                        <h2 id="folders-title" class="cu-section-title">Folders</h2>
+                        <button id="new-folder" type="button" class="slds-button slds-button_neutral" disabled="disabled">New folder</button>
+                    </div>
+                    <form id="new-folder-form" class="cu-new-folder" hidden="hidden">
+                        <label class="slds-assistive-text" for="new-folder-name">New folder name</label>
+                        <input id="new-folder-name" class="slds-input" maxlength="255" placeholder="Folder name" />
+                        <button type="submit" class="slds-button slds-button_brand">Create</button>
+                        <button id="new-folder-cancel" type="button" class="slds-button slds-button_neutral">Cancel</button>
+                    </form>
+                    <div class="slds-form-element cu-search">
+                        <label class="slds-assistive-text" for="folder-search">Search folders</label>
+                        <div class="slds-form-element__control slds-input-has-icon slds-input-has-icon_left">
+                            <svg class="slds-icon slds-input__icon slds-input__icon_left slds-icon-text-default" aria-hidden="true">
+                                <use href="{!URLFOR($Asset.SLDS, 'assets/icons/utility-sprite/svg/symbols.svg#search')}"></use>
+                            </svg>
+                            <input id="folder-search" type="search" class="slds-input" placeholder="Search folders…" autocomplete="off" disabled="disabled" />
+                        </div>
+                    </div>
+                    <p id="folder-search-status" class="cu-weak cu-search-status" aria-live="polite"></p>
+                    <ul id="folder-results" class="cu-results" aria-label="Folders found" hidden="hidden"></ul>
+                    <div class="slds-tree_container cu-tree">
+                        <ul id="tree" class="slds-tree" role="tree" aria-label="Folders"></ul>
+                    </div>
+                </section>
+
+                <section class="cu-work" aria-label="Upload">
+                    <div class="slds-file-selector slds-file-selector_files cu-selector">
+                        <div id="dropzone" class="slds-file-selector__dropzone cu-dropzone">
+                            <input id="pick-files" type="file" multiple="multiple" class="slds-file-selector__input slds-assistive-text" aria-describedby="drop-help" />
+                            <label class="slds-file-selector__body" for="pick-files">
+                                <span class="slds-file-selector__button slds-button slds-button_neutral">
+                                    <svg class="slds-button__icon slds-button__icon_left" aria-hidden="true">
+                                        <use href="{!URLFOR($Asset.SLDS, 'assets/icons/utility-sprite/svg/symbols.svg#upload')}"></use>
+                                    </svg>Upload files
+                                </span>
+                            </label>
+                            <label class="slds-button slds-button_neutral" for="pick-folder">Upload a folder</label>
+                            <input id="pick-folder" type="file" multiple="multiple" webkitdirectory="webkitdirectory" class="slds-assistive-text" />
+                            <span class="slds-file-selector__text">or drop files and folders here</span>
+                        </div>
+                        <p id="drop-help" class="cu-weak cu-help">PNG, JPG, GIF and WebP images; PDF, Office, CSV, TXT, ZIP, audio and MP4 documents; up to 40 MB each.</p>
+                    </div>
+
+                    <div class="cu-options">
+                        <div class="slds-form-element">
+                            <label class="slds-checkbox_toggle slds-grid">
+                                <span class="slds-form-element__label slds-m-bottom_none">Publish after upload</span>
+                                <input type="checkbox" id="publish" aria-describedby="publish-state" />
+                                <span id="publish-state" class="slds-checkbox_faux_container">
+                                    <span class="slds-checkbox_faux"></span>
+                                    <span class="slds-checkbox_on">On: the next files get public links</span>
+                                    <span class="slds-checkbox_off">Off: the next files stay drafts</span>
+                                </span>
+                            </label>
+                        </div>
+                        <div id="progress" class="cu-progress" hidden="hidden">
+                            <div class="slds-progress-bar slds-progress-bar_small" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="summary">
+                                <span id="progress-value" class="slds-progress-bar__value"></span>
+                            </div>
+                            <p id="summary" class="cu-weak" aria-live="polite"></p>
+                        </div>
+                    </div>
+
+                    <p id="busy" class="cu-note" hidden="hidden">Keep this tab open until the uploads finish: leaving it stops them.</p>
+                    <div id="error" class="cu-error" role="alert" hidden="hidden"></div>
+
+                    <div id="list-head" class="cu-list-head" hidden="hidden">
+                        <div>
+                            <h2 class="cu-section-title">Uploads in this session <span id="list-count" class="cu-weak"></span></h2>
+                            <p class="cu-weak">Each new pick or drop goes to the folder selected at that moment and is added here.</p>
+                        </div>
+                        <div class="cu-actions">
+                            <span id="selection-count" class="cu-weak"></span>
+                            <button id="publish-selected" type="button" class="slds-button slds-button_neutral" disabled="disabled">Publish</button>
+                            <button id="copy-selected" type="button" class="slds-button slds-button_neutral" disabled="disabled">Copy links</button>
+                            <button id="delete-selected" type="button" class="slds-button slds-button_text-destructive" disabled="disabled">Delete</button>
+                            <button id="clear-list" type="button" class="slds-button slds-button_neutral">Clear list</button>
+                        </div>
+                    </div>
+                    <p id="action-status" class="cu-action-status" aria-live="polite"></p>
+                    <div class="jobs cu-table">
+                        <table class="slds-table slds-table_cell-buffer slds-table_bordered slds-table_fixed-layout" aria-label="Files">
+                            <thead>
+                                <tr class="slds-line-height_reset">
+                                    <th scope="col" class="col-select">
+                                        <div class="slds-checkbox">
+                                            <input type="checkbox" id="select-all" disabled="disabled" />
+                                            <label class="slds-checkbox__label" for="select-all">
+                                                <span class="slds-checkbox_faux"></span>
+                                                <span class="slds-form-element__label slds-assistive-text">Select all uploaded files</span>
+                                            </label>
+                                        </div>
+                                    </th>
+                                    <th scope="col" class="col-file"><div class="slds-truncate" title="Name">Name</div></th>
+                                    <th scope="col" class="col-folder"><div class="slds-truncate" title="Folder">Folder</div></th>
+                                    <th scope="col" class="col-status"><div class="slds-truncate" title="Status">Status</div></th>
+                                    <th scope="col" class="col-action"><div class="slds-assistive-text">Action</div></th>
+                                </tr>
+                            </thead>
+                            <tbody id="jobs"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+            <section id="delete-dialog" role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="delete-title"
+                     aria-describedby="delete-text" class="slds-modal slds-fade-in-open slds-modal_small cu-modal" hidden="hidden">
+                <div class="slds-modal__container">
+                    <div class="slds-modal__header">
+                        <h2 id="delete-title" class="slds-modal__title slds-hyphenate">Delete files?</h2>
+                    </div>
+                    <div class="slds-modal__content slds-p-around_medium" id="delete-text"></div>
+                    <div class="slds-modal__footer">
+                        <button id="delete-cancel" type="button" class="slds-button slds-button_neutral">Cancel</button>
+                        <button id="delete-confirm" type="button" class="slds-button slds-button_destructive">Delete</button>
+                    </div>
+                </div>
+            </section>
+            <section id="copy-dialog" role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="copy-title"
+                     class="slds-modal slds-fade-in-open slds-modal_small cu-modal" hidden="hidden">
+                <div class="slds-modal__container">
+                    <div class="slds-modal__header">
+                        <h2 id="copy-title" class="slds-modal__title">Copy the links</h2>
+                    </div>
+                    <div class="slds-modal__content slds-p-around_medium">
+                        <p class="slds-m-bottom_small">The browser did not let the page copy. The links are selected below: press Ctrl+C (Cmd+C on a Mac).</p>
+                        <label class="slds-assistive-text" for="copy-text">Links</label>
+                        <textarea id="copy-text" class="slds-textarea cu-copy-text" readonly="readonly" rows="6"></textarea>
+                    </div>
+                    <div class="slds-modal__footer">
+                        <button id="copy-close" type="button" class="slds-button slds-button_brand">Done</button>
+                    </div>
+                </div>
+            </section>
+            <div id="dialog-backdrop" class="slds-backdrop slds-backdrop_open" hidden="hidden"></div>
+        </div>
+        <script type="module" src="{!URLFOR($Resource.CmsUpload, 'app.js')}"></script>
+    </body>
+</apex:page>

@@ -1,0 +1,564 @@
+/*
+ * CMS Upload on top of SLDS (<apex:slds/>). A Visualforce page gets the SLDS 1 stylesheet, while Lightning in a
+ * Winter '27 org draws SLDS 2: the values below bring the page in line with the native CMS content page, read from
+ * it in the org (buttons: pill, 1px #5c5c5c border, #0250d9 600 text, 32px; inputs: 8px radius; tables: 8px radius,
+ * #c9c9c9 hairlines, #f3f3f3 header; text #03234d, 13px system font). Each value goes through the SLDS 2 global
+ * styling hook first, so the page follows the org's theme where the hook is defined. No shadows, no gradients.
+ */
+
+#cms-upload {
+    --cu-accent: var(--slds-g-color-accent-1, #066afe);
+    --cu-link: var(--slds-g-color-accent-2, #0250d9);
+    --cu-border: var(--slds-g-color-border-1, #c9c9c9);
+    --cu-border-strong: var(--slds-g-color-border-2, #5c5c5c);
+    --cu-text: #03234d;
+    --cu-weak: var(--slds-g-color-on-surface-1, #5c5c5c);
+    --cu-surface-alt: var(--slds-g-color-neutral-base-95, #f3f3f3);
+    --cu-selected: #eef4ff;
+    --cu-radius: var(--slds-g-radius-border-2, 0.5rem);
+    --cu-success: var(--slds-g-color-success-1, #056764);
+    --cu-error: var(--slds-g-color-error-1, #b60554);
+    --cu-warning: #8c4b02;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    font-size: 0.8125rem;
+    color: var(--cu-text);
+    background: #fff;
+    min-height: 100vh;
+}
+
+body {
+    margin: 0;
+}
+
+#cms-upload [hidden] {
+    display: none !important;
+}
+
+#cms-upload .cu-weak {
+    color: var(--cu-weak);
+}
+
+/* ---------------------------------------------------------------- controls, as Lightning draws them */
+
+#cms-upload .slds-button {
+    border-radius: 15rem;
+    font-weight: 600;
+}
+
+#cms-upload .slds-button_neutral {
+    height: 2rem;
+    padding: 0 1rem;
+    border: 1px solid var(--cu-border-strong);
+    color: var(--cu-link);
+    background: #fff;
+}
+
+#cms-upload .slds-button_brand {
+    height: 2rem;
+    padding: 0 1rem;
+    border: 1px solid var(--cu-accent);
+    background: var(--cu-accent);
+    color: #fff;
+}
+
+#cms-upload .slds-button:disabled {
+    color: #aeaeae;
+    border-color: var(--cu-border);
+}
+
+#cms-upload .slds-input,
+#cms-upload .slds-select {
+    min-height: 2rem;
+    border: 1px solid var(--cu-border-strong);
+    border-radius: var(--cu-radius);
+    color: #2e2e2e;
+}
+
+#cms-upload .slds-input:focus,
+#cms-upload .slds-select:focus {
+    border-color: var(--cu-accent);
+    outline: 2px solid var(--cu-accent);
+    outline-offset: 1px;
+}
+
+#cms-upload a {
+    color: var(--cu-link);
+}
+
+/* ---------------------------------------------------------------- header and toolbar */
+
+#cms-upload .cu-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 1rem 0.5rem;
+}
+
+#cms-upload .cu-header-icon {
+    border-radius: 50%;
+    background: var(--cu-accent);
+}
+
+#cms-upload .cu-header-icon .slds-icon {
+    width: 2.25rem;
+    height: 2.25rem;
+    fill: #fff;
+}
+
+#cms-upload .cu-title {
+    font-size: 1.75rem;
+    font-weight: 400;
+    line-height: 1.25;
+}
+
+#cms-upload .cu-toolbar {
+    padding: 0 1rem 0.75rem;
+    border-bottom: 1px solid var(--cu-border);
+}
+
+#cms-upload .cu-target {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+#cms-upload .cu-target .slds-breadcrumb__item {
+    font-weight: 600;
+    padding: 0 0.5rem;
+}
+
+#cms-upload .cu-target .slds-breadcrumb__item:first-child {
+    padding-left: 0;
+}
+
+#cms-upload .cu-target .slds-breadcrumb__item:first-child::before {
+    content: none;
+}
+
+#cms-upload .cu-target .slds-breadcrumb__item button {
+    border: 0;
+    background: none;
+    padding: 0;
+    color: var(--cu-link);
+    font-weight: 400;
+    cursor: pointer;
+}
+
+#cms-upload .cu-header-main {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+#cms-upload .cu-space {
+    display: flex;
+    flex: 0 0 22rem;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+}
+
+#cms-upload .cu-space .slds-form-element__label {
+    float: none;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+}
+
+#cms-upload .cu-space .slds-form-element__control {
+    flex: 1;
+    margin: 0;
+    padding: 0;
+}
+
+/* ---------------------------------------------------------------- two columns, split by a hairline */
+
+#cms-upload .cu-layout {
+    display: grid;
+    grid-template-columns: minmax(16rem, 20rem) 1fr;
+    align-items: start;
+}
+
+#cms-upload .cu-folders {
+    padding: 0.75rem 1rem;
+    border-right: 1px solid var(--cu-border);
+    min-height: calc(100vh - 9rem);
+}
+
+#cms-upload .cu-work {
+    padding: 0.75rem 1rem;
+    min-width: 0;
+}
+
+#cms-upload .cu-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+}
+
+#cms-upload .cu-section-title {
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+#cms-upload .cu-new-folder {
+    display: flex;
+    gap: 0.25rem;
+    margin-bottom: 0.5rem;
+}
+
+#cms-upload .cu-search-status:not(:empty) {
+    margin: 0.25rem 0 0;
+}
+
+/* ---------------------------------------------------------------- folder tree and search results */
+
+#cms-upload .cu-tree {
+    margin: 0.5rem -0.5rem 0;
+    padding: 0;
+}
+
+#cms-upload .cu-tree [role='treeitem'][aria-expanded='false'] > [role='group'] {
+    display: none;
+}
+
+#cms-upload .cu-tree .slds-tree__item {
+    border-radius: var(--cu-radius);
+    padding-right: 0.5rem;
+    cursor: pointer;
+}
+
+#cms-upload .cu-tree [role='treeitem'][aria-selected='true'] > .slds-tree__item {
+    background: var(--cu-selected);
+    color: var(--cu-link);
+    font-weight: 600;
+}
+
+#cms-upload .cu-tree [role='treeitem']:focus {
+    outline: none;
+}
+
+#cms-upload .cu-tree [role='treeitem']:focus-visible > .slds-tree__item {
+    outline: 2px solid var(--cu-accent);
+    outline-offset: -2px;
+}
+
+#cms-upload .cu-tree [role='treeitem'][aria-expanded='true'] > .slds-tree__item .cu-chevron svg {
+    transform: rotate(90deg);
+}
+
+#cms-upload .cu-tree .cu-leaf > .slds-tree__item .cu-chevron {
+    visibility: hidden;
+}
+
+#cms-upload .cu-tree .cu-folder-icon,
+#cms-upload .cu-results .cu-folder-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-right: 0.5rem;
+    flex-shrink: 0;
+}
+
+#cms-upload .cu-tree .cu-loading {
+    color: var(--cu-weak);
+    padding: 0.25rem 0 0.25rem 2.5rem;
+}
+
+#cms-upload .cu-results {
+    margin: 0.5rem -0.5rem 0;
+}
+
+#cms-upload .cu-results button {
+    display: flex;
+    width: 100%;
+    align-items: flex-start;
+    border: 0;
+    border-radius: var(--cu-radius);
+    background: none;
+    padding: 0.375rem 0.5rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+#cms-upload .cu-results button:hover,
+#cms-upload .cu-results button:focus-visible {
+    background: var(--cu-surface-alt);
+    outline: none;
+}
+
+#cms-upload .cu-results .cu-result-name {
+    display: block;
+    font-weight: 600;
+    color: var(--cu-text);
+}
+
+#cms-upload .cu-results .cu-result-path {
+    display: block;
+    color: var(--cu-weak);
+    font-size: 0.75rem;
+}
+
+/* ---------------------------------------------------------------- drop zone */
+
+#cms-upload .cu-selector {
+    display: block;
+}
+
+#cms-upload .cu-dropzone {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 1.75rem 1rem;
+    border: 1px dashed var(--cu-border-strong);
+    border-radius: var(--cu-radius);
+    background: #fff;
+}
+
+#cms-upload .cu-dropzone.slds-has-drag-over {
+    border: 1px solid var(--cu-accent);
+    background: var(--cu-selected);
+}
+
+#cms-upload .cu-dropzone .slds-file-selector__body {
+    display: inline-flex;
+}
+
+#cms-upload .cu-dropzone .slds-file-selector__text {
+    color: var(--cu-weak);
+}
+
+#cms-upload .cu-help {
+    margin-top: 0.375rem;
+    font-size: 0.75rem;
+}
+
+/* ---------------------------------------------------------------- options, progress, notices */
+
+#cms-upload .cu-options {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    margin: 0.75rem 0;
+}
+
+#cms-upload .cu-progress {
+    flex: 0 1 22rem;
+    text-align: right;
+}
+
+#cms-upload .cu-progress .slds-progress-bar {
+    margin-bottom: 0.25rem;
+}
+
+#cms-upload .cu-progress .slds-progress-bar__value {
+    background: var(--cu-accent);
+}
+
+#cms-upload .slds-checkbox_toggle [type='checkbox']:checked + .slds-checkbox_faux_container .slds-checkbox_faux,
+#cms-upload .slds-checkbox_toggle [type='checkbox']:checked + .slds-checkbox_faux {
+    background-color: var(--cu-accent);
+    border-color: var(--cu-accent);
+}
+
+#cms-upload .slds-checkbox_toggle .slds-checkbox_faux_container {
+    font-size: 0.75rem;
+    color: var(--cu-weak);
+}
+
+#cms-upload .cu-note {
+    margin-bottom: 0.5rem;
+    color: var(--cu-warning);
+}
+
+#cms-upload .cu-error {
+    margin-bottom: 0.5rem;
+    color: var(--cu-error);
+}
+
+/* ---------------------------------------------------------------- file table, like the CMS content list */
+
+#cms-upload .cu-list-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 1rem 0 0.5rem;
+}
+
+#cms-upload .cu-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    flex-shrink: 0;
+}
+
+#cms-upload .cu-actions #selection-count {
+    margin-right: 0.5rem;
+}
+
+#cms-upload .cu-action-status:not(:empty) {
+    margin-bottom: 0.5rem;
+    color: var(--cu-success);
+}
+
+#cms-upload .slds-button_text-destructive {
+    height: 2rem;
+    padding: 0 1rem;
+    border: 1px solid var(--cu-border-strong);
+    background: #fff;
+    color: var(--cu-error);
+}
+
+#cms-upload .slds-button_text-destructive:disabled {
+    color: #aeaeae;
+    border-color: var(--cu-border);
+}
+
+#cms-upload .cu-table .col-select {
+    width: 2.75rem;
+}
+
+#cms-upload .cu-row-actions {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+#cms-upload .cu-row-actions .cu-link-button {
+    border: 0;
+    background: none;
+    padding: 0;
+    color: var(--cu-link);
+    cursor: pointer;
+}
+
+#cms-upload .cu-copy-text {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.75rem;
+}
+
+#cms-upload .jobs:has(tbody:empty) {
+    display: none;
+}
+
+#cms-upload .cu-table {
+    border: 1px solid var(--cu-border);
+    border-radius: var(--cu-radius);
+    overflow: hidden;
+}
+
+#cms-upload .cu-table .slds-table {
+    border: 0;
+}
+
+#cms-upload .cu-table thead th {
+    background: var(--cu-surface-alt);
+    color: #2e2e2e;
+    font-weight: 600;
+    height: 2.25rem;
+}
+
+#cms-upload .cu-table td,
+#cms-upload .cu-table tbody th {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+    color: #000;
+}
+
+#cms-upload .cu-table .col-folder {
+    width: 32%;
+}
+
+#cms-upload .cu-table .col-status {
+    width: 28%;
+}
+
+#cms-upload .cu-table .col-action {
+    width: 10rem;
+}
+
+#cms-upload .cu-table tr.cu-deleted th,
+#cms-upload .cu-table tr.cu-deleted td {
+    color: var(--cu-weak);
+}
+
+#cms-upload .cu-name {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+}
+
+#cms-upload .cu-name .slds-icon {
+    width: 2rem;
+    height: 2rem;
+    flex-shrink: 0;
+}
+
+#cms-upload .cu-name-text {
+    min-width: 0;
+}
+
+#cms-upload .cu-file {
+    display: block;
+}
+
+#cms-upload .cu-file-meta {
+    display: block;
+    color: var(--cu-weak);
+}
+
+#cms-upload .cu-table td.status {
+    white-space: normal;
+}
+
+#cms-upload .cu-status {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.375rem;
+}
+
+#cms-upload .cu-status .slds-icon {
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+    margin-top: 0.0625rem;
+}
+
+#cms-upload .cu-status_done .slds-icon {
+    fill: var(--cu-success);
+}
+
+#cms-upload .cu-status_failed {
+    color: var(--cu-error);
+}
+
+#cms-upload .cu-status_failed .slds-icon {
+    fill: var(--cu-error);
+}
+
+#cms-upload .cu-status_skipped,
+#cms-upload .cu-status_queued {
+    color: var(--cu-weak);
+}
+
+#cms-upload .cu-status_skipped .slds-icon,
+#cms-upload .cu-status_queued .slds-icon {
+    fill: var(--cu-weak);
+}
+
+#cms-upload .cu-status .slds-spinner_container {
+    position: relative;
+    width: 1rem;
+    height: 1rem;
+    background: none;
+    z-index: 0;
+    flex-shrink: 0;
+}

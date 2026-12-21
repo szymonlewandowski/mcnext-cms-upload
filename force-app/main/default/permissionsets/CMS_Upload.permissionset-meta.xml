@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Lets a marketer open CMS Upload. What they may upload, create or publish still follows their own role in each CMS workspace; the page needs the user permission API Enabled, which this set does not grant.</description>
+    <hasActivationRequired>false</hasActivationRequired>
+    <label>CMS Upload</label>
+    <pageAccesses>
+        <apexPage>CmsUpload</apexPage>
+        <enabled>true</enabled>
+    </pageAccesses>
+    <tabSettings>
+        <tab>CMS_Upload</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+</PermissionSet>

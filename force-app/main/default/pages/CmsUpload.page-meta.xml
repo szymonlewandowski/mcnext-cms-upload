@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ApexPage xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>68.0</apiVersion>
+    <availableInTouch>false</availableInTouch>
+    <confirmationTokenRequired>false</confirmationTokenRequired>
+    <description>CMS Upload: many files at once into a chosen CMS workspace folder, through the CMS REST API with the user&apos;s own session.</description>
+    <label>CMS Upload</label>
+</ApexPage>
